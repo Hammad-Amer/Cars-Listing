@@ -24,6 +24,8 @@ export default function SellPage({ user }) {
   const [error, setError] = useState("");
   const [notOwner, setNotOwner] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [photo, setPhoto] = useState(null); // the newly chosen file, if any
+  const [preview, setPreview] = useState(""); // what the photo box shows
 
   // When editing, load the car and fill the form with its current values
   useEffect(() => {
@@ -44,6 +46,7 @@ export default function SellPage({ user }) {
           transmission: car.transmission || "Automatic",
           description: car.description || "",
         });
+        setPreview(car.image); // show the current photo (or "" for none)
       })
       .catch((err) => setError(err.message));
   }, [id, isEdit, user]);
@@ -67,14 +70,36 @@ export default function SellPage({ user }) {
     setForm({ ...form, [event.target.name]: event.target.value });
   }
 
+  // A photo was picked (by clicking) or dropped onto the box
+  function choosePhoto(file) {
+    if (!file) return;
+    setPhoto(file);
+    setPreview(URL.createObjectURL(file)); // a temporary local address to preview it
+  }
+
+  function handleDrop(event) {
+    event.preventDefault(); // stop the browser from opening the dropped file
+    choosePhoto(event.dataTransfer.files[0]);
+  }
+
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
     setSaving(true);
+
+    // FormData can carry text fields AND a file in one request
+    const data = new FormData();
+    for (const [name, value] of Object.entries(form)) {
+      data.append(name, value);
+    }
+    if (photo) {
+      data.append("image", photo);
+    }
+
     try {
       const car = await apiFetch(isEdit ? `/api/vehicles/${id}` : "/api/vehicles", {
         method: isEdit ? "PUT" : "POST",
-        body: form,
+        body: data,
       });
       navigate(`/cars/${car._id}`);
     } catch (err) {
@@ -88,7 +113,27 @@ export default function SellPage({ user }) {
       <h1 className="page-title cond">{isEdit ? "Edit listing" : "Sell a car"}</h1>
 
       <div className="sell-layout">
-        <div className="photo-box muted">Photo upload comes in a later step.</div>
+        {/* Clicking anywhere on the label opens the hidden file picker */}
+        <label className="photo-box" onDragOver={(e) => e.preventDefault()} onDrop={handleDrop}>
+          {preview ? (
+            <img src={preview} alt="Chosen photo" className="photo-preview" />
+          ) : (
+            <span>
+              <strong>Add a photo</strong>
+              <br />
+              <span className="muted">Drag it here or click to choose</span>
+            </span>
+          )}
+          <span className="muted photo-hint">
+            {preview ? "Click or drop to change the photo" : "JPG, PNG or WebP, up to 5 MB"}
+          </span>
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="visually-hidden"
+            onChange={(e) => choosePhoto(e.target.files[0])}
+          />
+        </label>
 
         <div className="sell-fields">
           <div className="field-grid">

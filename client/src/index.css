@@ -384,12 +384,45 @@ small {
 
 .photo-box {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 10px;
   min-height: 240px;
   padding: 16px;
   border: 2px dashed var(--ink);
   text-align: center;
+  cursor: pointer;
+}
+
+.photo-box:hover {
+  background: #fafafa;
+}
+
+/* Keyboard users: show focus on the box when the hidden file input is focused */
+.photo-box:focus-within {
+  outline: 3px solid var(--sticker);
+  outline-offset: 2px;
+}
+
+.photo-preview {
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+}
+
+.photo-hint {
+  font-size: 13px;
+}
+
+/* Hidden visually, but still usable by keyboard and screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 
 .sell-fields {

@@ -1,8 +1,50 @@
 import express from "express";
+import multer from "multer";
+import fs from "fs";
+import path from "path";
 import Vehicle from "../models/Vehicle.js";
 import requireLogin from "../middleware/auth.js";
 
 const router = express.Router();
+
+// ---------- Photo uploads ----------
+
+// Photos are saved in server/uploads (this file is in server/routes, hence "..")
+export const UPLOAD_DIR = path.join(import.meta.dirname, "..", "uploads");
+fs.mkdirSync(UPLOAD_DIR, { recursive: true }); // create the folder if it's missing
+
+const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: UPLOAD_DIR,
+    // e.g. "1764670000000-my-civic.jpg": the time makes every name unique,
+    // and odd characters in the original name become "-"
+    filename: (req, file, cb) => {
+      cb(null, Date.now() + "-" + file.originalname.replace(/[^a-zA-Z0-9.]/g, "-"));
+    },
+  }),
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
+  fileFilter: (req, file, cb) => {
+    if (ALLOWED_TYPES.includes(file.mimetype)) {
+      cb(null, true); // accept
+    } else {
+      const error = new Error("Only JPG, PNG or WebP photos are allowed");
+      error.status = 400;
+      cb(error); // reject
+    }
+  },
+});
+
+// Delete a photo file. "/uploads/123-civic.jpg" → deletes server/uploads/123-civic.jpg.
+// path.basename keeps only the file name, so a path like "../../x" can't escape the folder.
+// Errors (e.g. the file is already gone) are ignored.
+export function removeUpload(imagePath) {
+  if (!imagePath) return;
+  fs.promises.unlink(path.join(UPLOAD_DIR, path.basename(imagePath))).catch(() => {});
+}
+
+// ---------- Helpers ----------
 
 // The only fields a user is allowed to set. Anything else in the request
 // (like "owner" or "image") is ignored, so nobody can sneak extra data in.
@@ -69,6 +111,8 @@ export const SORTS = {
   mileage_asc: { mileage: 1 },
 };
 
+// ---------- Routes ----------
+
 // GET /api/vehicles - all cars, with optional search, filters and sort
 router.get("/", async (req, res) => {
   const sort = SORTS[req.query.sort] || SORTS.newest;
@@ -92,27 +136,42 @@ router.get("/:id", async (req, res) => {
   res.json(car);
 });
 
-// POST /api/vehicles - add a car (must be logged in)
-router.post("/", requireLogin, async (req, res) => {
-  const car = await Vehicle.create({ ...pickVehicleFields(req.body ?? {}), owner: req.userId });
+// POST /api/vehicles - add a car (must be logged in), with an optional photo.
+// requireLogin runs first, so a logged-out request never saves a file.
+router.post("/", requireLogin, upload.single("image"), async (req, res) => {
+  const car = await Vehicle.create({
+    ...pickVehicleFields(req.body ?? {}),
+    owner: req.userId,
+    image: req.file ? "/uploads/" + req.file.filename : "",
+  });
   res.status(201).json(car);
 });
 
-// PUT /api/vehicles/:id - change a car (owner only)
-router.put("/:id", requireLogin, async (req, res) => {
+// PUT /api/vehicles/:id - change a car (owner only). A new photo replaces the old one.
+router.put("/:id", requireLogin, upload.single("image"), async (req, res) => {
   const car = await Vehicle.findById(req.params.id);
   if (!car) {
+    if (req.file) removeUpload(req.file.filename); // don't keep a photo for nothing
     return res.status(404).json({ error: "Car not found" });
   }
   if (car.owner.toString() !== req.userId) {
+    if (req.file) removeUpload(req.file.filename);
     return res.status(403).json({ error: "You can only change your own listings" });
   }
+
   Object.assign(car, pickVehicleFields(req.body ?? {}));
+  const oldImage = car.image;
+  if (req.file) {
+    car.image = "/uploads/" + req.file.filename;
+  }
   await car.save();
+
+  // Only delete the old photo once the new one is safely saved
+  if (req.file) removeUpload(oldImage);
   res.json(car);
 });
 
-// DELETE /api/vehicles/:id - remove a car (owner only)
+// DELETE /api/vehicles/:id - remove a car and its photo (owner only)
 router.delete("/:id", requireLogin, async (req, res) => {
   const car = await Vehicle.findById(req.params.id);
   if (!car) {
@@ -122,6 +181,7 @@ router.delete("/:id", requireLogin, async (req, res) => {
     return res.status(403).json({ error: "You can only change your own listings" });
   }
   await car.deleteOne();
+  removeUpload(car.image);
   res.json({ message: "Deleted" });
 });
 
