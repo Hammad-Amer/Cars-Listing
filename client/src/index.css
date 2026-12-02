@@ -505,3 +505,31 @@ small {
   padding: 6px 9px;
   border-width: 1.5px;
 }
+
+/* ---------- AI description button (sell form) ---------- */
+.description-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.description-head span {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.btn-small {
+  padding: 5px 12px;
+  font-size: 14px;
+}
+
+.btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.hint,
+.ai-message {
+  font-size: 13px;
+}

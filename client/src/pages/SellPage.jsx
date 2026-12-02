@@ -26,6 +26,8 @@ export default function SellPage({ user }) {
   const [saving, setSaving] = useState(false);
   const [photo, setPhoto] = useState(null); // the newly chosen file, if any
   const [preview, setPreview] = useState(""); // what the photo box shows
+  const [writing, setWriting] = useState(false); // waiting for the AI
+  const [aiMessage, setAiMessage] = useState(""); // AI problem shown under the description
 
   // When editing, load the car and fill the form with its current values
   useEffect(() => {
@@ -80,6 +82,34 @@ export default function SellPage({ user }) {
   function handleDrop(event) {
     event.preventDefault(); // stop the browser from opening the dropped file
     choosePhoto(event.dataTransfer.files[0]);
+  }
+
+  // Ask the server's AI to write a description from the details filled in so far
+  async function writeDescription() {
+    if (!form.make.trim() || !form.model.trim()) {
+      setAiMessage("Fill in make and model first");
+      return;
+    }
+    setAiMessage("");
+    setWriting(true);
+    try {
+      const data = await apiFetch("/api/ai/description", {
+        method: "POST",
+        body: {
+          make: form.make,
+          model: form.model,
+          year: form.year,
+          mileage: form.mileage,
+          color: form.color,
+          transmission: form.transmission,
+        },
+      });
+      setForm({ ...form, description: data.description });
+    } catch {
+      setAiMessage("Couldn't write a description. Try again or write your own.");
+    } finally {
+      setWriting(false);
+    }
   }
 
   async function handleSubmit(event) {
@@ -170,10 +200,24 @@ export default function SellPage({ user }) {
             </label>
           </div>
 
-          <label className="field">
-            <span>Description</span>
-            <textarea name="description" value={form.description} onChange={handleChange} />
-          </label>
+          <div className="field">
+            <div className="description-head">
+              <label htmlFor="description">
+                <span>Description</span>
+              </label>
+              <button type="button" className="btn btn-sticker btn-small" onClick={writeDescription} disabled={writing}>
+                {writing ? "Writing…" : "✨ Write it for me"}
+              </button>
+            </div>
+            <textarea id="description" name="description" value={form.description} onChange={handleChange} />
+            {aiMessage ? (
+              <span className="error ai-message">{aiMessage}</span>
+            ) : (
+              <span className="muted hint">
+                The AI writes a draft from the details above. You can edit it before saving.
+              </span>
+            )}
+          </div>
 
           {error && <p className="error">{error}</p>}
 
