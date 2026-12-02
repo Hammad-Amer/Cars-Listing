@@ -421,3 +421,54 @@ small {
     font-size: 32px;
   }
 }
+
+/* ---------- Filters and sort (home page) ---------- */
+.filter-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px 14px;
+  align-items: end;
+  padding-bottom: 20px;
+  border-bottom: 1.5px solid var(--ink);
+}
+
+.filter-bar .field > span {
+  font-size: 13px;
+}
+
+.filter-bar input,
+.filter-bar select {
+  padding: 7px 9px;
+  border-width: 1.5px;
+  font-size: 15px;
+}
+
+.filter-clear {
+  padding: 7px 12px;
+  border-width: 1.5px;
+}
+
+.results-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-top: 16px;
+}
+
+.results-bar strong {
+  font-size: 18px;
+}
+
+.sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sort select {
+  width: auto;
+  padding: 6px 9px;
+  border-width: 1.5px;
+}

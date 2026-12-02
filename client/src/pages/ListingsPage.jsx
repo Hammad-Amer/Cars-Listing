@@ -2,39 +2,101 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { apiFetch } from "../api.js";
 import CarCard from "../components/CarCard.jsx";
+import FilterBar, { EMPTY_FILTERS } from "../components/FilterBar.jsx";
+
+const SORT_OPTIONS = [
+  { value: "newest", label: "Newest first" },
+  { value: "price_asc", label: "Cheapest first" },
+  { value: "price_desc", label: "Most expensive first" },
+  { value: "year_desc", label: "Newest model year" },
+  { value: "mileage_asc", label: "Lowest mileage" },
+];
 
 export default function ListingsPage() {
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [cars, setCars] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // Load the cars once, when the page first appears
+  // Load the cars again whenever a filter or the sort changes
   useEffect(() => {
-    apiFetch("/api/vehicles")
-      .then((data) => setCars(data))
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
-  }, []);
+    // Build "?make=Toyota&maxPrice=20000" from the filters that are filled in
+    const params = new URLSearchParams();
+    for (const [name, value] of Object.entries(filters)) {
+      if (value !== "") params.set(name, value);
+    }
 
-  if (loading) return <p className="muted">Loading cars…</p>;
-  if (error) return <p className="error">{error}</p>;
+    // If the filters change again before this answer arrives, ignore this
+    // (older) answer, so a slow response can't overwrite a newer one.
+    let ignore = false;
+    apiFetch(`/api/vehicles?${params}`)
+      .then((data) => {
+        if (!ignore) {
+          setCars(data);
+          setError("");
+        }
+      })
+      .catch((err) => {
+        if (!ignore) setError(err.message);
+      })
+      .finally(() => {
+        if (!ignore) setLoading(false);
+      });
+    return () => {
+      ignore = true;
+    };
+  }, [filters]);
 
-  if (cars.length === 0) {
-    return (
-      <div className="empty">
-        <p>No cars listed yet.</p>
-        <Link to="/sell" className="btn">
-          Sell a car
-        </Link>
-      </div>
-    );
+  function clearFilters() {
+    setFilters({ ...EMPTY_FILTERS, sort: filters.sort });
   }
 
+  // Is any filter (other than the sort order) filled in?
+  const hasFilters = Object.entries(filters).some(([name, value]) => name !== "sort" && value !== "");
+
   return (
-    <div className="car-grid">
-      {cars.map((car) => (
-        <CarCard key={car._id} car={car} />
-      ))}
-    </div>
+    <>
+      <FilterBar filters={filters} onChange={setFilters} onClear={clearFilters} />
+
+      <div className="results-bar">
+        <strong>{loading ? "Loading…" : `${cars.length} ${cars.length === 1 ? "car" : "cars"}`}</strong>
+        <label className="sort">
+          <span className="muted">Sort</span>
+          <select value={filters.sort} onChange={(e) => setFilters({ ...filters, sort: e.target.value })}>
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      {error && <p className="error">{error}</p>}
+
+      {!loading && cars.length === 0 ? (
+        hasFilters ? (
+          <div className="empty">
+            <p>No cars match these filters.</p>
+            <button type="button" className="btn" onClick={clearFilters}>
+              Clear filters
+            </button>
+          </div>
+        ) : (
+          <div className="empty">
+            <p>No cars listed yet.</p>
+            <Link to="/sell" className="btn">
+              Sell a car
+            </Link>
+          </div>
+        )
+      ) : (
+        <div className="car-grid">
+          {cars.map((car) => (
+            <CarCard key={car._id} car={car} />
+          ))}
+        </div>
+      )}
+    </>
   );
 }

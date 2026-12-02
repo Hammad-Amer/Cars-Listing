@@ -20,9 +20,59 @@ export function pickVehicleFields(body) {
   return fields;
 }
 
-// GET /api/vehicles - all cars, newest first
+// Put a backslash before characters that have a special meaning in a regex
+// (like . * ?), so "c.*" searches for those exact characters.
+export function escapeRegex(text) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+// Turn the URL's query (?make=Toyota&maxPrice=20000...) into a MongoDB filter.
+// Only these known names are used; anything else in the URL is ignored.
+export function buildQuery(params) {
+  const query = {};
+
+  // Only accept plain text values (blocks tricks like ?make[$ne]=x)
+  const text = (name) => (typeof params[name] === "string" ? params[name].trim() : "");
+  const number = (name) => {
+    const value = text(name);
+    return value !== "" && Number.isFinite(Number(value)) ? Number(value) : null;
+  };
+
+  // Exact match, any capitals: "toyota" finds "Toyota" but not "Toyotas"
+  for (const name of ["make", "color", "transmission"]) {
+    if (text(name)) {
+      query[name] = { $regex: "^" + escapeRegex(text(name)) + "$", $options: "i" };
+    }
+  }
+
+  // Keyword: found anywhere in the make, model or colour
+  if (text("q")) {
+    const keyword = { $regex: escapeRegex(text("q")), $options: "i" };
+    query.$or = [{ make: keyword }, { model: keyword }, { color: keyword }];
+  }
+
+  // Price and year ranges ($gte = at least, $lte = at most)
+  if (number("minPrice") !== null) query.price = { ...query.price, $gte: number("minPrice") };
+  if (number("maxPrice") !== null) query.price = { ...query.price, $lte: number("maxPrice") };
+  if (number("minYear") !== null) query.year = { ...query.year, $gte: number("minYear") };
+  if (number("maxYear") !== null) query.year = { ...query.year, $lte: number("maxYear") };
+
+  return query;
+}
+
+// The allowed sort options (1 = smallest first, -1 = biggest first)
+export const SORTS = {
+  newest: { createdAt: -1 },
+  price_asc: { price: 1 },
+  price_desc: { price: -1 },
+  year_desc: { year: -1 },
+  mileage_asc: { mileage: 1 },
+};
+
+// GET /api/vehicles - all cars, with optional search, filters and sort
 router.get("/", async (req, res) => {
-  const cars = await Vehicle.find().sort({ createdAt: -1 });
+  const sort = SORTS[req.query.sort] || SORTS.newest;
+  const cars = await Vehicle.find(buildQuery(req.query)).sort(sort);
   res.json(cars);
 });
 
