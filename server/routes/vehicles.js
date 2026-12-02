@@ -11,7 +11,9 @@ const ALLOWED_FIELDS = ["make", "model", "year", "price", "mileage", "color", "t
 export function pickVehicleFields(body) {
   const fields = {};
   for (const name of ALLOWED_FIELDS) {
-    if (body[name] !== undefined && body[name] !== "") {
+    // Only copy fields that were actually sent. An empty string IS copied,
+    // so the edit form can clear an optional field like the description.
+    if (body[name] !== undefined) {
       fields[name] = body[name];
     }
   }
