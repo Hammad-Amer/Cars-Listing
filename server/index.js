@@ -1,6 +1,7 @@
 import express from "express";
 import mongoose from "mongoose";
 import vehicleRoutes from "./routes/vehicles.js";
+import authRoutes from "./routes/auth.js";
 
 const app = express();
 
@@ -9,6 +10,7 @@ app.use(express.json());
 
 // API routes
 app.use("/api/vehicles", vehicleRoutes);
+app.use("/api/auth", authRoutes);
 
 // Error handler: Express 5 sends any error thrown in a route here.
 // We turn known errors into clear messages, and hide everything else.

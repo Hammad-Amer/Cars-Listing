@@ -25,6 +25,8 @@ const vehicleSchema = new mongoose.Schema(
     },
     description: { type: String, trim: true },
     image: { type: String, default: "" },
+    // Who listed this car. Set by the server from the login token, never from the form.
+    owner: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   },
   { timestamps: true }
 );
