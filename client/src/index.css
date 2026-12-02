@@ -529,9 +529,11 @@ small {
   cursor: wait;
 }
 
-.hint,
-.ai-message {
+/* These sit inside .field, whose spans are bold labels: keep these normal */
+.field > .hint,
+.field > .ai-message {
   font-size: 13px;
+  font-weight: 400;
 }
 
 /* ---------- AI search box (home page) ---------- */
