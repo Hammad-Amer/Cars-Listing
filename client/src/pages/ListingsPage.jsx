@@ -17,6 +17,9 @@ export default function ListingsPage() {
   const [cars, setCars] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [aiText, setAiText] = useState(""); // what the user typed in the AI box
+  const [searching, setSearching] = useState(false); // waiting for the AI
+  const [aiNote, setAiNote] = useState(""); // shown when we fall back to keywords
 
   // Load the cars again whenever a filter or the sort changes
   useEffect(() => {
@@ -49,6 +52,32 @@ export default function ListingsPage() {
 
   function clearFilters() {
     setFilters({ ...EMPTY_FILTERS, sort: filters.sort });
+    setAiNote("");
+  }
+
+  // Ask the AI to turn the sentence into filters, then fill in the filter row
+  async function handleAiSearch(event) {
+    event.preventDefault(); // it's a form: Enter submits, but don't reload the page
+    const text = aiText.trim();
+    if (!text) return;
+
+    setSearching(true);
+    setAiNote("");
+    try {
+      const data = await apiFetch("/api/ai/search", { method: "POST", body: { text } });
+      // The filter inputs hold text, so turn numbers like 20000 into "20000"
+      const fromAi = {};
+      for (const [name, value] of Object.entries(data.filters)) {
+        fromAi[name] = String(value);
+      }
+      setFilters({ ...EMPTY_FILTERS, sort: filters.sort, ...fromAi });
+    } catch {
+      // AI not working: search the typed words as a plain keyword instead
+      setFilters({ ...EMPTY_FILTERS, sort: filters.sort, q: text });
+      setAiNote("AI search is unavailable, showing keyword matches instead");
+    } finally {
+      setSearching(false);
+    }
   }
 
   // Is any filter (other than the sort order) filled in?
@@ -56,6 +85,20 @@ export default function ListingsPage() {
 
   return (
     <>
+      <form className="ai-search" onSubmit={handleAiSearch}>
+        <input
+          value={aiText}
+          onChange={(e) => setAiText(e.target.value)}
+          placeholder={'Describe the car you want, like "red Toyota under 20k from 2018 on"'}
+          maxLength={200}
+          aria-label="Describe the car you want"
+        />
+        <button type="submit" className="btn" disabled={searching}>
+          {searching ? "Searching…" : "Find cars"}
+        </button>
+      </form>
+      {aiNote && <p className="ai-note">{aiNote}</p>}
+
       <FilterBar filters={filters} onChange={setFilters} onClear={clearFilters} />
 
       <div className="results-bar">

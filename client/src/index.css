@@ -533,3 +533,40 @@ small {
 .ai-message {
   font-size: 13px;
 }
+
+/* ---------- AI search box (home page) ---------- */
+.ai-search {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.ai-search input {
+  flex: 1;
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  font-size: 17px;
+}
+
+.ai-search .btn {
+  padding: 0 22px;
+  font-size: 16px;
+}
+
+.ai-note {
+  margin: -8px 0 16px;
+  padding: 8px 12px;
+  border-left: 4px solid var(--sticker);
+  background: #fffbd6;
+  font-size: 14px;
+}
+
+@media (max-width: 720px) {
+  .ai-search {
+    flex-direction: column;
+  }
+
+  .ai-search .btn {
+    padding: 11px 16px;
+  }
+}
