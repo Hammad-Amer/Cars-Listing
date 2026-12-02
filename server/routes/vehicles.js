@@ -13,20 +13,26 @@ const router = express.Router();
 export const UPLOAD_DIR = path.join(import.meta.dirname, "..", "uploads");
 fs.mkdirSync(UPLOAD_DIR, { recursive: true }); // create the folder if it's missing
 
-const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp"];
+// The allowed photo types, and the file extension we save each one with
+const EXTENSIONS = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+};
 
 const upload = multer({
   storage: multer.diskStorage({
     destination: UPLOAD_DIR,
-    // e.g. "1764670000000-my-civic.jpg": the time makes every name unique,
-    // and odd characters in the original name become "-"
+    // e.g. "1764670000000.jpg": the time makes every name unique.
+    // The extension comes from the checked type, NEVER from the user's file name,
+    // so a file called "evil.html" can't be saved (and later served) as a web page.
     filename: (req, file, cb) => {
-      cb(null, Date.now() + "-" + file.originalname.replace(/[^a-zA-Z0-9.]/g, "-"));
+      cb(null, Date.now() + EXTENSIONS[file.mimetype]);
     },
   }),
   limits: { fileSize: 5 * 1024 * 1024 }, // 5 MB
   fileFilter: (req, file, cb) => {
-    if (ALLOWED_TYPES.includes(file.mimetype)) {
+    if (Object.hasOwn(EXTENSIONS, file.mimetype)) {
       cb(null, true); // accept
     } else {
       const error = new Error("Only JPG, PNG or WebP photos are allowed");
@@ -115,7 +121,9 @@ export const SORTS = {
 
 // GET /api/vehicles - all cars, with optional search, filters and sort
 router.get("/", async (req, res) => {
-  const sort = SORTS[req.query.sort] || SORTS.newest;
+  // Object.hasOwn: only OUR keys count. Plain SORTS[...] would also find built-in
+  // names every object has, like "constructor", and crash the database call.
+  const sort = Object.hasOwn(SORTS, req.query.sort) ? SORTS[req.query.sort] : SORTS.newest;
   const cars = await Vehicle.find(buildQuery(req.query)).sort(sort);
   res.json(cars);
 });
