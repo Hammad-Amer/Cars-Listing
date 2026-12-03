@@ -11,6 +11,10 @@
   --photo: #eeeeee;   /* photo placeholder */
   --sticker: #ffe500; /* price sticker + AI button only */
   --danger: #c8102e;  /* Delete button only */
+
+  /* Page width: wide, like most listing sites, with a small margin at the sides */
+  --page-width: 1600px;
+  --gutter: 40px;
 }
 
 /* ---------- Base ---------- */
@@ -64,9 +68,9 @@ h3 {
 
 /* Centered content column */
 .page {
-  max-width: 1100px;
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: 24px 20px 64px;
+  padding: 24px var(--gutter) 64px;
 }
 
 /* ---------- Header ---------- */
@@ -76,9 +80,9 @@ h3 {
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px 24px;
-  max-width: 1100px;
+  max-width: var(--page-width);
   margin: 0 auto;
-  padding: 18px 20px 12px;
+  padding: 18px var(--gutter) 12px;
   border-bottom: 3px solid var(--ink);
 }
 
@@ -311,8 +315,8 @@ small {
 /* ---------- Grid of car cards ---------- */
 .car-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 36px 24px;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 36px 28px;
   margin-top: 16px;
 }
 
@@ -454,6 +458,10 @@ small {
 
 /* ---------- Phones: everything in one column ---------- */
 @media (max-width: 720px) {
+  :root {
+    --gutter: 16px;
+  }
+
   .detail,
   .sell-layout,
   .field-grid {

@@ -42,7 +42,7 @@ cp server/.env.example server/.env
 cd server && npm install
 cd ../client && npm install
 
-# 3. Demo data (2 users, 12 cars) - this wipes the cars and users collections
+# 3. Demo data (2 users, 12 cars with photos) - this wipes the cars and users collections
 cd ../server && npm run seed
 
 # 4. Start both (two terminals)
@@ -106,7 +106,8 @@ Errors are always `{ "error": "message" }`: 400 bad input, 401 not logged in, 40
 ```
 server/
   index.js              Express app: JSON, /uploads, routes, error handler, DB connect
-  seed.js               Demo users and cars
+  seed.js               Demo users and cars (copies each photo into uploads/)
+  seed-images/          Demo car photos from Wikimedia Commons (credits in CREDITS.md)
   models/               Vehicle.js, User.js (Mongoose schemas + validation messages)
   middleware/auth.js    requireLogin: checks the JWT, sets req.userId
   routes/vehicles.js    CRUD, search/filter/sort (buildQuery), photo upload (multer)
