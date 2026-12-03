@@ -144,6 +144,17 @@ router.get("/:id", async (req, res) => {
   res.json(car);
 });
 
+// GET /api/vehicles/:id/contact - the seller's name and email, so a buyer can get in touch.
+// Logged-in users only: the public car page never includes the email,
+// so bots can't collect every seller's address.
+router.get("/:id/contact", requireLogin, async (req, res) => {
+  const car = await Vehicle.findById(req.params.id).populate("owner", "name email");
+  if (!car || !car.owner) {
+    return res.status(404).json({ error: "Car not found" });
+  }
+  res.json({ name: car.owner.name, email: car.owner.email });
+});
+
 // POST /api/vehicles - add a car (must be logged in), with an optional photo.
 // requireLogin runs first, so a logged-out request never saves a file.
 router.post("/", requireLogin, upload.single("image"), async (req, res) => {

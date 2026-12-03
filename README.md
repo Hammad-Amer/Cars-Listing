@@ -13,6 +13,7 @@ There are two AI features: a **plain-English search** that fills in the filters 
 - **AI search:** type *"red Toyota under 20k from 2018 on"*. The AI turns it into filters, which appear in the normal filter row so you can see and adjust what it understood. If the AI is unavailable, it falls back to a keyword search and tells you.
 - **AI description writer:** "✨ Write it for me" on the sell form drafts 2–3 honest sentences from the details you entered. You can edit the draft before saving.
 - **Accounts:** sign up and log in (bcrypt-hashed passwords, JWT). Only logged-in users can sell, and only the owner can edit or delete a listing (enforced on the server). The **My listings** page shows your own cars.
+- **Contact the seller:** buyers who are logged in get an "Email the seller" button on the car page, which opens their email app already addressed to the seller. AutoList is a listing site, so the buyer and seller arrange the viewing and payment between them. Seller emails are never in the public API, only in a logged-in route.
 - Works on phones; visible keyboard focus; friendly empty, loading and error states.
 
 | Car page (owner view) | Sell form with an AI-written draft |
@@ -93,6 +94,7 @@ AI_MODEL=llama3.1:8b
 | GET | `/api/vehicles` | - | All cars. Optional query: `q, make, color, transmission, minPrice, maxPrice, minYear, maxYear, sort` (`newest`, `price_asc`, `price_desc`, `year_desc`, `mileage_asc`) |
 | GET | `/api/vehicles/mine` | ✔ | The logged-in user's cars |
 | GET | `/api/vehicles/:id` | - | One car, with the seller's name |
+| GET | `/api/vehicles/:id/contact` | ✔ | The seller's name and email |
 | POST | `/api/vehicles` | ✔ | Create (JSON or multipart with an `image` file) |
 | PUT | `/api/vehicles/:id` | ✔ owner | Update; a new `image` replaces the old file |
 | DELETE | `/api/vehicles/:id` | ✔ owner | Delete the car and its photo |

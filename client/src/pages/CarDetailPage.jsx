@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { apiFetch } from "../api.js";
 import CarPhoto from "../components/CarPhoto.jsx";
+import ContactSeller from "../components/ContactSeller.jsx";
 
 // "Listed today", "Listed 1 day ago", "Listed 5 days ago"
 function listedText(createdAt) {
@@ -88,6 +89,9 @@ export default function CarDetailPage({ user }) {
           </table>
 
           {car.description && <p className="description">{car.description}</p>}
+
+          {/* Buyers see how to contact the seller; the seller sees Edit and Delete */}
+          {!isOwner && <ContactSeller carId={car._id} title={title} user={user} />}
 
           {isOwner && (
             <div className="actions">

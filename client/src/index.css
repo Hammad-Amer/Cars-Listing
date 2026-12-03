@@ -392,6 +392,29 @@ small {
   white-space: pre-line; /* keep line breaks the seller typed */
 }
 
+/* "Interested in this car?" box (buyers only) */
+.contact {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 16px 18px;
+  border: 2px solid var(--ink);
+}
+
+.contact h2 {
+  font-size: 24px;
+}
+
+.contact p {
+  margin: 0;
+}
+
+.contact-email {
+  font-size: 14px;
+  overflow-wrap: anywhere; /* long emails wrap instead of overflowing on phones */
+}
+
 /* ---------- Sell / edit form ---------- */
 .sell-layout {
   display: grid;
